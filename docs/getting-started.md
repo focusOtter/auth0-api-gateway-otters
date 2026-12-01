@@ -27,13 +27,13 @@ The roster and feeding checks are different. A valid access token is enough for 
 Use this path for a quick QA pass. Use a private browser window if you want a clean session.
 
 1. Open <https://auth0-api-gateway-otters.vercel.app>.
-2. Select **Discover otter facts**. Confirm that facts render and the request log shows **200**. This endpoint is public.
+2. Select **Explore the field station** or scroll to **The Field Station**. Select **Discover otter facts**. Confirm that facts render and the **Request Log** shows **200**. This endpoint is public.
 3. Select **Call without token**. Confirm that the request log shows **401** and `{"message":"Unauthorized"}`. API Gateway rejects this request before Lambda runs.
-4. Select **Ranger sign in** and sign in with the test account that has the feeding permission. Complete consent if Auth0 asks for it.
-5. Select **Load the raft**. Confirm that the roster renders and the request log shows **200** with a `caller` subject.
-6. Feed one otter. Confirm that the request log shows **200** and a message that the otter accepted the snack.
-7. If your test tenant has a second user without the feeding permission, sign out and repeat steps 4-6 with that user. Loading the raft should still return **200**. Feeding should return **403**.
-8. Sign out and confirm that the app returns to the signed-out state.
+4. Select **Ranger sign in**. If Auth0 offers both the email form and **Continue with Google**, use the connection your team designated for the test account. For a database user, enter the email, select **Continue**, then enter the password. Complete consent if Auth0 asks for it.
+5. Select **Load the raft**. Confirm that the roster renders and the **Request Log** shows **200**. Scroll inside the request-log response to see the `caller` JSON field below the `otters` array.
+6. On Miso's card, select **Feed a snack · crab**. Confirm that the request log shows **200** and a message that Miso accepted the snack.
+7. If your test tenant has a second user without the feeding permission, select **Sign out**, select **Ranger sign in** again, and sign in with that account. Loading the raft should still return **200**. Feeding should return **403**.
+8. Sign out. Confirm that **Ranger sign in** reappears and **Sign in to meet the raft** replaces **Load the raft**. The signed-out badge reads **Visitor mode**.
 
 If feeding succeeds for a user who should not have the permission, stop there. The usual causes are RBAC being disabled, the permission being assigned to the wrong user, or the application being allowed to request a scope the user was never granted.
 
@@ -113,13 +113,17 @@ Save the changes. Auth0 says application changes can take a short time to take e
 
 ### 7. Let the application request the API permission
 
-1. Open the application's **API Access** tab.
-2. Under **User-delegated Access**, select **Otter Ops** (`https://otters.api`).
-3. Choose **Grant Access**.
-4. Select `feed:otters`.
-5. Save.
+1. Open **Applications → APIs → Otter Ops → Settings**.
+2. Under **Access Policy for Applications**, set **User-delegated access** to **Per-app authorization** and save. New APIs default to **All apps allowed**.
+3. Open your application's **API Access** tab.
+4. Under **User-delegated Access**, select **Otter Ops** (`https://otters.api`).
+5. Choose **Grant Access**.
+6. Select `feed:otters`.
+7. Save.
 
-This application grant and the user permission do different jobs. The grant lets the application request the permission. The user assignment decides whether a particular user receives it. You need both for the feeding route.
+This application grant and the user permission do different jobs. The grant sets the maximum permissions the application can request. The user assignment decides whether a particular user receives it. You need both for the feeding route.
+
+Official reference: [API Access Policies for Applications](https://auth0.com/docs/get-started/apis/api-access-policies-for-applications).
 
 ### 8. Review the enabled connections
 
@@ -165,7 +169,7 @@ cp infra/.env.example infra/.env.local
 openssl rand -hex 32
 ```
 
-Use the generated value as `AUTH0_SECRET` in `web/.env.local`:
+Edit `web/.env.local` so it matches this block. Use the generated value as `AUTH0_SECRET`, and note that `NEXT_PUBLIC_API_URL` changes from the AWS placeholder to `http://localhost:4000`:
 
 ```dotenv
 AUTH0_DOMAIN=your-tenant.us.auth0.com
