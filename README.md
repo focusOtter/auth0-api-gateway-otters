@@ -80,7 +80,7 @@ button demonstrates the first case.
    Record its domain (hostname only), client ID and client secret. This is a
    confidential Next.js application, not an SPA application type; secrets stay
    on the Next.js server and never use a `NEXT_PUBLIC_` prefix.
-4. Configure and save these application URLs:
+4. Open the application's **URLs** tab and configure and save these URLs:
 
    | Setting | Local value |
    | --- | --- |
@@ -88,12 +88,17 @@ button demonstrates the first case.
    | Allowed Logout URLs | `http://localhost:3000` |
    | Allowed Web Origins | `http://localhost:3000` |
 
-5. Enable a connection your test user can use. Ensure the application's API
-   access/consent policy permits the requested audience and scope.
-   The permission must appear in the access token's **`scope`**
-   (or `scp`) claim; a `permissions` array alone is not what this route checks.
-   Sign out/in after changing grants. Keep consent policies appropriate for
-   your tenant rather than disabling consent globally for this demo.
+5. Under **Applications → APIs → Otter Ops → Settings → Access Policy for
+   Applications**, choose **Per-app authorization** (new APIs default to
+   **All apps allowed**) and save. Then open your application's **API Access**
+   tab, select **Otter Ops** (`https://otters.api`) under **User-delegated
+   Access**, click **Grant Access**, select **`feed:otters`**, and save. Open
+   **Connections** and keep only the connections your test users need enabled
+   (new Auth0 applications enable all tenant connections by default). The
+   permission must appear in the access token's **`scope`** (or `scp`) claim; a
+   `permissions` array alone is not what this route checks. Sign out/in after
+   changing grants. Keep consent policies appropriate for your tenant rather
+   than disabling consent globally for this demo.
 
 ## Run locally — no AWS required
 
