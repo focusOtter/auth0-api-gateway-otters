@@ -3,8 +3,7 @@ import { OttersApiStack } from '../lib/otters-api-stack';
 import { OttersRestApiStack } from '../lib/otters-rest-api-stack';
 
 const app = new App();
-if (app.node.tryGetContext('apiType') === 'rest') {
-  new OttersRestApiStack(app, 'OttersRestApi');
-} else {
-  new OttersApiStack(app, 'OttersApiStack');
-}
+// Both gateways deploy by default so the web app can compare them; -c apiType=http|rest picks one.
+const apiType = app.node.tryGetContext('apiType');
+if (apiType !== 'rest') new OttersApiStack(app, 'OttersApiStack');
+if (apiType !== 'http') new OttersRestApiStack(app, 'OttersRestApi');
