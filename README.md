@@ -197,9 +197,9 @@ export AUTH0_DOMAIN=your-tenant.us.auth0.com
 export AUTH0_AUDIENCE=https://otters.api
 export ALLOWED_ORIGINS=https://main.your-app-id.amplifyapp.com,http://localhost:3000
 
-npm run deploy                          # OttersApiStack + OttersRestApi
-npm run deploy -- -c apiType=http       # HTTP API only
-npm run deploy -- -c apiType=rest       # REST API only
+npm run deploy                                             # OttersApiStack + OttersRestApi
+npm run deploy -w infra -- -c apiType=http OttersApiStack  # HTTP API only
+npm run deploy -w infra -- -c apiType=rest OttersRestApi   # REST API only
 ```
 
 Set `NEXT_PUBLIC_HTTP_API_URL` to `OttersApiStack.ApiUrl` and
@@ -239,8 +239,8 @@ warning even though the current AWS documentation explicitly defines it.
 No validation checks are disabled. To synthesize both variants, or one, from the root:
 
 ```sh
-npm run synth
-npm run synth -- -c apiType=rest
+npm run synth -w infra
+npm run synth -w infra -- -c apiType=rest
 ```
 
 Facts use `AuthorizationType: NONE`; roster uses JWT without method scopes.
