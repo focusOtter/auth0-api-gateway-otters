@@ -26,7 +26,7 @@ The roster and feeding checks are different. A valid access token is enough for 
 
 Use this path for a quick QA pass. Use a private browser window if you want a clean session.
 
-1. Open <__AMPLIFY_URL__>. The app is hosted on AWS Amplify Hosting. Above the cards, **Compare gateways** chooses whether calls go to the **HTTP API** or the **REST API**. Run the steps below once with each.
+1. Open <https://otter-ops.amplify.app>. The app is hosted on AWS Amplify. Above the cards, **Compare gateways** chooses whether calls go to the **HTTP API** or the **REST API**. Run the steps below once with each.
 2. Select **Explore the field station** or scroll to **The Field Station**. Select **Discover otter facts**. Confirm that facts render and the **Request Log** shows **200**. This endpoint is public.
 3. Select **Call without token**. Confirm that the request log shows **401** and `{"message":"Unauthorized"}`. API Gateway rejects this request before Lambda runs.
 4. Select **Ranger sign in**. If Auth0 offers both the email form and **Continue with Google**, use the connection your team designated for the test account. For a database user, enter the email, select **Continue**, then enter the password. Complete consent if Auth0 asks for it.
@@ -105,9 +105,9 @@ For a hosted deployment, add the same shapes with the production origin:
 
 | Setting | Hosted value |
 | --- | --- |
-| Allowed Callback URLs | `https://main.<app-id>.amplifyapp.com/auth/callback` |
-| Allowed Logout URLs | `https://main.<app-id>.amplifyapp.com` |
-| Allowed Web Origins | `https://main.<app-id>.amplifyapp.com` |
+| Allowed Callback URLs | `https://<your-app>.amplify.app/auth/callback` |
+| Allowed Logout URLs | `https://<your-app>.amplify.app` |
+| Allowed Web Origins | `https://<your-app>.amplify.app` |
 
 Save the changes. Auth0 says application changes can take a short time to take effect, so retry once after a brief wait before debugging a brand-new configuration.
 
@@ -209,10 +209,10 @@ The README has the full deployment reference. The short path is:
 1. Export `AWS_REGION`, `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, and `ALLOWED_ORIGINS`.
 2. Bootstrap CDK once in the target AWS account and region.
 3. Run `npm run synth` and `npm run deploy`. This deploys the HTTP API and the REST API.
-4. Create an AWS Amplify Hosting app from your GitHub repo with root directory `web`.
-5. Copy the two `ApiUrl` outputs into `NEXT_PUBLIC_HTTP_API_URL` and `NEXT_PUBLIC_REST_API_URL` in Amplify's environment variables, with the Auth0 values and `APP_BASE_URL`.
+4. Create the Amplify app with `aws amplifygen3 create --name otter-ops --filter web`.
+5. Set the two `ApiUrl` outputs as `NEXT_PUBLIC_HTTP_API_URL` and `NEXT_PUBLIC_REST_API_URL` with `aws amplifygen3 var set`, along with the Auth0 values, then deploy with `aws amplifygen3 deploy -e production --filter web` and set `APP_BASE_URL` to the URL it prints.
 6. Add the Amplify callback, logout, and web origin URLs in Auth0, put the Amplify origin first in `ALLOWED_ORIGINS`, and deploy the APIs again.
-7. Redeploy in Amplify and repeat the hosted acceptance checks with both gateways.
+7. Run `aws amplifygen3 deploy -e production --filter web` again and repeat the hosted acceptance checks with both gateways.
 
 See [Deploy to AWS and Amplify Hosting](../README.md#deploy-to-aws-and-amplify-hosting) for the exact commands and cleanup notes.
 
@@ -227,7 +227,7 @@ See [Deploy to AWS and Amplify Hosting](../README.md#deploy-to-aws-and-amplify-h
 | The access token has `permissions` but feeding still returns **403** | The route checks `scope` or `scp`. A `permissions` array alone is not enough. |
 | The browser shows CORS or `Failed to fetch` | Compare the exact browser origin with `ALLOWED_ORIGINS`. Redeploy the API after changing it. |
 | The local API exits immediately | Create `infra/.env.local` and check that port 4000 is free. |
-| Everything worked locally but not in production | `NEXT_PUBLIC_*` URLs are embedded when Next.js builds. Redeploy in Amplify after changing them. |
+| Everything worked locally but not in production | `NEXT_PUBLIC_*` URLs are embedded when Next.js builds. Run `aws amplifygen3 deploy` again after changing them. |
 
 ## QA sign-off
 

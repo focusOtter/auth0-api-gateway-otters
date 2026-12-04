@@ -12,14 +12,14 @@ the customer-zero guide all have to stay correct and easy to follow.
   **REST API**, both with native JWT authorizers and the same Lambda handlers.
 - Keep a customer-zero path anyone can follow from a clean Auth0 tenant:
   [getting-started.md](getting-started.md).
-- Host the Next.js app on AWS Amplify Hosting so the whole demo runs on AWS.
+- Host the Next.js app on AWS Amplify (https://otter-ops.amplify.app) so the whole demo runs on AWS.
 
 ## Scope
 
 In scope: the Next.js web app, both CDK API stacks, the local API stand-in,
 tests and CI, architecture artwork, README and the getting-started guide.
 
-Out of scope: Amplify Gen 2 backends, Cognito, Lambda authorizers, persistence of
+Out of scope: Amplify backends (the app uses `aws amplifygen3` for hosting only), Cognito, Lambda authorizers, persistence of
 feeding history, and the blog post itself (it links here).
 
 ## Parts and interfaces
@@ -30,7 +30,7 @@ feeding history, and the blog post itself (it links here).
 | HTTP API stack (`OttersApiStack`) | `infra/lib/otters-api-stack.ts` | JWT authorizer (issuer `https://AUTH0_DOMAIN/`, audience `AUTH0_AUDIENCE`), managed CORS, Lambda handlers |
 | REST API stack (`OttersRestApi`) | `infra/lib/otters-rest-api-stack.ts` | REST JWT authorizer, `/prod` stage, CORS from Lambda and gateway responses, same handlers via `infra/lambda/rest.ts` |
 | Lambda handlers | `infra/lambda/` | Read the caller `sub` from either claim shape |
-| Hosting (AWS Amplify Hosting) | `amplify.yml` | Builds `web` from `main`; env vars supply Auth0 config and both API URLs |
+| Hosting (AWS Amplify) | `web/amplify.jsonc` | `aws amplifygen3 deploy -e production --filter web` uploads and builds `web`; env vars supply Auth0 config and both API URLs |
 | Auth0 tenant | Auth0 dashboard | API `https://otters.api` with `feed:otters`, RBAC on; Regular Web App with the Amplify and localhost URLs |
 
 Contract between web and APIs: `GET /otters/facts` (public), `GET /otters`
@@ -46,7 +46,7 @@ Contract between web and APIs: `GET /otters/facts` (public), `GET /otters`
 3. Done: customer-zero getting-started guide.
 4. Repo polish: social preview, topics, this plan, issues for every task.
 5. Both gateways deployed and switchable in the UI.
-6. Hosting moved from Vercel to AWS Amplify Hosting; docs and live links updated.
+6. Hosting moved from Vercel to AWS Amplify; docs and live links updated.
 7. Recorded walkthrough of the hosted app; blog links point at the Amplify URL.
 
 Work is tracked in [GitHub issues](https://github.com/focusOtter/auth0-api-gateway-otters/issues).

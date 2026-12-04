@@ -4,7 +4,7 @@
 API Gateway HTTP API with an Auth0 JWT authorizer.”** Meet the raft, deliver a
 snack, and watch API Gateway enforce the security boundary before Lambda runs.
 
-**Live demo:** __AMPLIFY_URL__ — Next.js on [AWS Amplify Hosting](https://aws.amazon.com/amplify/hosting/), with a switch that sends the same calls to the HTTP API or the REST API stack in us-east-1, using the Auth0 demo tenant.
+**Live demo:** [otter-ops.amplify.app](https://otter-ops.amplify.app) — Next.js on [AWS Amplify](https://aws.amazon.com/amplify/hosting/), with a switch that sends the same calls to the HTTP API or the REST API stack in us-east-1, using the Auth0 demo tenant.
 
 **Start here:** [Getting started guide](docs/getting-started.md) for the customer-zero QA path, Auth0 setup, local run, and sign-off checks. Project goals and milestones live in [docs/PLAN.md](docs/PLAN.md); work is tracked in [GitHub issues](https://github.com/focusOtter/auth0-api-gateway-otters/issues).
 
@@ -64,7 +64,7 @@ button demonstrates the first case.
 - An Auth0 tenant for local sign-in and JWTs.
 - For deployment: AWS CLI credentials, an AWS account/region, and permission
   to bootstrap/deploy a CDK stack. AWS resources may incur charges.
-- Optional: AWS Amplify Hosting for the Next.js app (classic Hosting, not an Amplify Gen 2 backend).
+- Optional: AWS Amplify for hosting the Next.js app, deployed with the `aws amplifygen3` CLI (frontend only, no Amplify backend).
 
 ## Auth0 setup
 
@@ -195,7 +195,7 @@ deploys both stacks. To deploy only one, pass `apiType`:
 ```sh
 export AUTH0_DOMAIN=your-tenant.us.auth0.com
 export AUTH0_AUDIENCE=https://otters.api
-export ALLOWED_ORIGINS=https://main.your-app-id.amplifyapp.com,http://localhost:3000
+export ALLOWED_ORIGINS=https://your-app.amplify.app,http://localhost:3000
 
 npm run deploy                                             # OttersApiStack + OttersRestApi
 npm run deploy -w infra -- -c apiType=http OttersApiStack  # HTTP API only
@@ -338,38 +338,59 @@ then restart the web app. CDK commands do **not** automatically load
 `infra/.env.local`; export variables as above or pass CDK context. The
 `.env.local` loader belongs to local dev only.
 
-To host the web app on [AWS Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html)
-(Hosting only; this does not use an Amplify Gen 2 backend):
+To host the web app on [AWS Amplify](https://docs.aws.amazon.com/amplify/), use the
+`aws amplifygen3` commands in the AWS CLI. They upload the source and build it in
+Amplify, so no GitHub connection is needed. Only the frontend is hosted; the app
+has no Amplify backend.
 
-1. In the [Amplify console](https://console.aws.amazon.com/amplify/apps), choose
-   **Create new app → GitHub**, authorize the AWS Amplify GitHub App for your
-   fork, and pick the `main` branch. Select **My app is a monorepo** and enter
-   **`web`** as the root directory. Amplify detects Next.js (SSR) and uses the
-   repo's [`amplify.yml`](amplify.yml), which installs the npm workspace from the
-   root lockfile and builds `web`.
-2. Save and deploy once to get the app's domain,
-   `https://main.<app-id>.amplifyapp.com`.
-3. Under **Hosting → Environment variables**, add every variable from
-   `web/.env.example`: the Auth0 values, a separate production `AUTH0_SECRET`,
-   `APP_BASE_URL=https://main.<app-id>.amplifyapp.com`, and both API URLs.
-   Amplify gives these to the build only, so `amplify.yml` writes the server-side
-   `AUTH0_*` and `APP_BASE_URL` values to `web/.env.production` for the Next.js
-   server. `NEXT_PUBLIC_*` values are embedded at build time.
-4. In Auth0, add `https://main.<app-id>.amplifyapp.com/auth/callback` to the
-   callbacks and `https://main.<app-id>.amplifyapp.com` to the logout URLs and
-   web origins. Keep local entries if you still use local development.
+1. Create the app once from the repository root. This writes
+   [`web/amplify.jsonc`](web/amplify.jsonc) (already committed here), which
+   builds `web` with the Amplify Next.js adapter:
+
+   ```sh
+   aws amplifygen3 create --name otter-ops --filter web
+   ```
+
+2. Set every variable from `web/.env.example` on the production environment.
+   Use a separate production `AUTH0_SECRET`, and store secrets with `--secret`
+   so the value is read from stdin:
+
+   ```sh
+   cd web
+   aws amplifygen3 var set AUTH0_DOMAIN your-tenant.us.auth0.com -e production
+   aws amplifygen3 var set AUTH0_CLIENT_ID your-client-id -e production
+   aws amplifygen3 var set AUTH0_AUDIENCE https://otters.api -e production
+   aws amplifygen3 var set NEXT_PUBLIC_HTTP_API_URL https://your-http-api-id.execute-api.us-east-1.amazonaws.com -e production
+   aws amplifygen3 var set NEXT_PUBLIC_REST_API_URL https://your-rest-api-id.execute-api.us-east-1.amazonaws.com/prod -e production
+   aws amplifygen3 var set AUTH0_CLIENT_SECRET --secret -e production < client-secret.txt
+   openssl rand -hex 32 | aws amplifygen3 var set AUTH0_SECRET --secret -e production
+   cd ..
+   ```
+
+3. Deploy from the repository root. The output prints the app URL, for example
+   `https://otter-ops.amplify.app`:
+
+   ```sh
+   aws amplifygen3 deploy -e production --filter web
+   ```
+
+4. Set `APP_BASE_URL` to that URL with `aws amplifygen3 var set`, then add
+   `<url>/auth/callback` to the Auth0 callbacks and `<url>` to the logout URLs
+   and web origins. Keep local entries if you still use local development.
 5. Redeploy the APIs with the Amplify origin **first** (REST gateway error
    responses use the first origin):
 
    ```sh
-   export ALLOWED_ORIGINS=https://main.<app-id>.amplifyapp.com,http://localhost:3000
+   export ALLOWED_ORIGINS=https://your-app.amplify.app,http://localhost:3000
    npm run deploy
    ```
 
-6. In Amplify, choose **Redeploy this version** (or push to `main`). Each push to
-   `main` builds and deploys again. No API client secret is ever sent to AWS Lambda.
+6. Run `aws amplifygen3 deploy -e production --filter web` again so the build
+   picks up `APP_BASE_URL`. Run it after every change you want live, since
+   pushes to `main` do not deploy on their own. No API client secret is ever
+   sent to AWS Lambda.
 
-Clean up the demo when finished: `(cd infra && npx cdk destroy --all)` and delete the Amplify app, with the same
+Clean up the demo when finished: `(cd infra && npx cdk destroy --all)` and `aws amplifygen3 app delete`, with the same
 Auth0 configuration exported. Destroying this stack does not remove the shared
 CDK bootstrap stack; review its resources separately.
 
@@ -391,7 +412,6 @@ CI runs install, lint, tests, synth with dummy Auth0 config, and `next build`.
 ## Project structure
 
 ```text
-amplify.yml                 AWS Amplify Hosting build for the web workspace
 docs/                       Plan, getting started, architecture HTML/SVG/PNG, OG artwork
 infra/
   bin/app.ts                CDK entry point (both stacks; -c apiType picks one)
@@ -415,10 +435,10 @@ web/
 | CORS / “Failed to fetch” | Compare the browser's exact `Origin` with `ALLOWED_ORIGINS`, then redeploy the API. Ensure unauthenticated OPTIONS allows `authorization,content-type`. Inspect preflight in DevTools; CORS can hide an underlying API error. |
 | 401 despite signing in | Use an **access token**, not ID token. Its `aud` must match `AUTH0_AUDIENCE` and `iss` must match `https://AUTH0_DOMAIN/`. Check expiration, clock, tenant/custom domain consistency and JWKS reachability. Sign out/in after audience changes. |
 | 403 when feeding | Check that the API has **Enable RBAC** and **Add Permissions in the Access Token** enabled and that the user has the `feed:otters` permission under **User → Permissions**. Token `scope` must contain exactly `feed:otters`; request it in `AUTH0_SCOPE`. A `permissions` array alone is insufficient. Obtain a fresh token after grant changes. |
-| Callback/logout rejected | Save exact app URLs in Auth0, including callback path and local port. Set `APP_BASE_URL` to the Amplify domain. |
-| Amplify app signs in but the server errors | Check that the Amplify environment variables are set, then redeploy: `amplify.yml` copies `AUTH0_*` and `APP_BASE_URL` into `.env.production` at build time. |
+| Callback/logout rejected | Save exact app URLs in Auth0, including callback path and local port. Set `APP_BASE_URL` to the Amplify URL. |
+| Amplify app signs in but the server errors | Check `aws amplifygen3 var list -e production` in `web/`, then deploy again. |
 | Local API exits immediately | Create `infra/.env.local` with domain/audience; omit `https://` from the domain. Check :4000 is free. |
-| Web calls an old API URL | Restart `next dev`, or redeploy in Amplify after changing `NEXT_PUBLIC_HTTP_API_URL`, `NEXT_PUBLIC_REST_API_URL` or `NEXT_PUBLIC_API_URL`. |
+| Web calls an old API URL | Restart `next dev`, or run `aws amplifygen3 deploy` again after changing `NEXT_PUBLIC_HTTP_API_URL`, `NEXT_PUBLIC_REST_API_URL` or `NEXT_PUBLIC_API_URL`. |
 | CDK cannot synthesize | Export domain/audience or pass context; CDK does not read the dev env file. Check Node 22 and dependencies. |
 
 ## License and artwork
