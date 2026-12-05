@@ -5,10 +5,15 @@ import Link from 'next/link';
 import { getAccessToken, useUser } from '@auth0/nextjs-auth0';
 import { RiverMark } from './marks';
 import { sessionLabel } from '../lib/session-label';
+import { apiTargets, type ApiKind } from '../lib/api-targets';
 
 type Otter = { id: string; name: string; species: string; river: string; favoriteSnack: string };
 type Result = { label: string; status: number | null; body: unknown };
-const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
+const targets = apiTargets({
+  http: process.env.NEXT_PUBLIC_HTTP_API_URL,
+  rest: process.env.NEXT_PUBLIC_REST_API_URL,
+  fallback: process.env.NEXT_PUBLIC_API_URL,
+});
 
 export default function Home() {
   const { user, isLoading } = useUser();
@@ -17,6 +22,8 @@ export default function Home() {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [displayToken, setDisplayToken] = useState<{ subject: string; token: string } | null>(null);
+  const [kind, setKind] = useState<ApiKind | undefined>(targets[0]?.kind);
+  const target = targets.find(candidate => candidate.kind === kind);
   const subject = user?.sub;
 
   useEffect(() => {
@@ -33,20 +40,21 @@ export default function Home() {
   async function call(path: string, authenticated = false, snack?: string) {
     setBusy(true);
     const method = snack ? 'POST' : 'GET';
+    const label = `${target ? `${target.label} · ` : ''}${method} ${path}`;
     try {
-      if (!apiUrl) throw new Error('Set NEXT_PUBLIC_API_URL to your deployed API Gateway URL, then restart the web app.');
+      if (!target) throw new Error('Set NEXT_PUBLIC_HTTP_API_URL and NEXT_PUBLIC_REST_API_URL (or NEXT_PUBLIC_API_URL) to your API Gateway URLs, then restart the web app.');
       const headers: Record<string, string> = {};
       if (authenticated) headers.Authorization = `Bearer ${await getAccessToken()}`;
       if (snack) headers['Content-Type'] = 'application/json';
-      const response = await fetch(`${apiUrl}${path}`, { method, headers, ...(snack ? { body: JSON.stringify({ snack }) } : {}) });
+      const response = await fetch(`${target.url}${path}`, { method, headers, ...(snack ? { body: JSON.stringify({ snack }) } : {}) });
       const text = await response.text();
       let body;
       try { body = JSON.parse(text); } catch { body = text; }
-      setResult({ label: `${method} ${path}`, status: response.status, body });
+      setResult({ label, status: response.status, body });
       if (response.ok && path === '/otters/facts') setFacts(body.facts);
       if (response.ok && path === '/otters') setOtters(body.otters);
     } catch (error) {
-      setResult({ label: `${method} ${path}`, status: null, body: { error: error instanceof Error ? error.message : 'Request failed. Check your network and API CORS origins.' } });
+      setResult({ label, status: null, body: { error: error instanceof Error ? error.message : 'Request failed. Check your network and API CORS origins.' } });
     } finally { setBusy(false); }
   }
 
@@ -66,6 +74,7 @@ export default function Home() {
 
       <section className="shell station" id="station">
         <div className="section-heading"><div><p className="eyebrow">THE FIELD STATION</p><h2>A little curiosity goes a long way.</h2></div><span className="stamp">LIVE API EXPLORER</span></div>
+        {targets.length > 1 && <div className="gateway-switch" role="group" aria-label="Choose the API Gateway to call"><span className="eyebrow">COMPARE GATEWAYS</span><div className="gateway-options">{targets.map(option => <button key={option.kind} className={option.kind === kind ? 'gateway active' : 'gateway outline'} aria-pressed={option.kind === kind} disabled={busy} onClick={() => { setKind(option.kind); setResult(null); }}>{option.label}</button>)}</div>{target && <ul className="gateway-notes">{target.notes.map(note => <li key={note}>{note}</li>)}</ul>}</div>}
         <div className="explorer-grid">
           <article className="facts card"><span className="tag">PUBLIC · NO TOKEN</span><span className="card-icon" aria-hidden="true"><RiverMark kind="shell" /></span><h3>River-side wisdom</h3><p>No secret handshake here. This endpoint is open to every curious visitor.</p><button disabled={busy} onClick={() => call('/otters/facts')}>Discover otter facts ↗</button>{facts.length > 0 && <ul className="facts-list">{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}<code>GET /otters/facts</code></article>
           <article className="roster card"><div className="card-top"><span className="tag">PROTECTED · JWT REQUIRED</span><span aria-hidden="true">↗</span></div><h3>Meet your river crew.</h3><p>The roster needs a valid access token. Feeding time needs one more thing: the <code>feed:otters</code> scope.</p>{user ? <button disabled={busy} onClick={() => call('/otters', true)}>Load the raft ↗</button> : <a className="button" href="/auth/login">Sign in to meet the raft ↗</a>}<div className="roster-preview" aria-hidden="true"><span><RiverMark /></span><span><RiverMark kind="shell" /></span><span><RiverMark kind="reed" /></span><p>Three personalities.<br />One very hungry raft.</p></div><code>GET /otters · POST /otters/&#123;id&#125;/snacks</code></article>

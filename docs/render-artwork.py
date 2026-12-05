@@ -67,7 +67,7 @@ architecture = '''<svg viewBox="0 0 1280 1000" xmlns="http://www.w3.org/2000/svg
 
 <rect class="node" x="48" y="344" width="224" height="160" rx="6" />
 <g transform="translate(68 400)" fill="none" stroke="#183e36" stroke-width="2"><rect x="0" y="0" width="32" height="22" rx="2" /><path d="M-4 28h40M10 22v6m12-6v6" /></g>
-<text x="116" y="420" class="name">Browser</text><text x="68" y="452" class="body">Next.js · localhost / Vercel</text><text x="68" y="480" class="tech">SDK: getAccessToken()</text>
+<text x="116" y="420" class="name">Browser</text><text x="68" y="452" class="body">Next.js · localhost / Amplify</text><text x="68" y="480" class="tech">SDK: getAccessToken()</text>
 
 {{GATEWAY}}<text x="472" y="264" class="name">API Gateway HTTP API</text>
 <rect class="node" x="432" y="304" width="320" height="104" rx="6" />
