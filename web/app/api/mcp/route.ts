@@ -1,5 +1,7 @@
+import { requireMcpAuth } from '@better-auth/mcp';
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
+import { auth, mcpResource } from '../../../lib/mcp-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -108,4 +110,10 @@ async function limitedHandler(request: Request) {
   return handler(limited);
 }
 
-export { limitedHandler as GET, limitedHandler as POST };
+const protectedHandler = requireMcpAuth(
+  auth,
+  request => limitedHandler(request),
+  { resource: mcpResource, requiredScopes: ['mcp:tools'] },
+);
+
+export { protectedHandler as GET, protectedHandler as POST };
