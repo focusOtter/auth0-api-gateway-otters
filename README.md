@@ -394,6 +394,28 @@ Clean up the demo when finished: `(cd infra && npx cdk destroy --all)` and `aws 
 Auth0 configuration exported. Destroying this stack does not remove the shared
 CDK bootstrap stack; review its resources separately.
 
+## MCP server
+
+The app also exposes a stateless Model Context Protocol server at **`/api/mcp`**.
+It uses Streamable HTTP, requires no Auth0 token, and is excluded from the Auth0
+proxy middleware so MCP clients can connect directly. It currently exposes the
+public facts surface as the `list_otter_facts` and `random_otter_fact` tools,
+plus an `otter://facts` resource; it does not bypass the protected roster or
+feeding API boundary.
+
+For a client that accepts Streamable HTTP servers, use the deployed URL:
+
+```json
+{
+  "otter-ops": {
+    "url": "https://otter-ops.amplify.app/api/mcp"
+  }
+}
+```
+
+For local development, use `http://localhost:3000/api/mcp`. Stdio-only clients
+can connect through `npx -y mcp-remote <url>`.
+
 ## Tests and checks
 
 ```sh
@@ -421,7 +443,7 @@ infra/
   local/                    Local Node HTTP/JWKS stand-in
   test/                     Vitest handler, stack and HTTP tests
 web/
-  app/                      App Router UI, CSS and inline SVG river marks
+  app/                      App Router UI, CSS, MCP route and inline SVG river marks
   lib/auth0.ts              Auth0Client audience/scope configuration
   lib/api-targets.ts        HTTP API / REST API switch configuration
   proxy.ts                  Auth0 v4 session/auth endpoints for Next 16
