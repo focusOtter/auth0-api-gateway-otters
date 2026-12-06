@@ -61,10 +61,12 @@ const handler = createMcpHandler(
 
 const maxMcpBodyBytes = 64 * 1024;
 
-function tooLargeResponse() {
+async function tooLargeResponse(request: Request, reader?: ReadableStreamDefaultReader<Uint8Array>) {
+  if (reader) await reader.cancel().catch(() => {});
+  else await request.body?.cancel().catch(() => {});
   return Response.json(
     { error: `MCP request bodies are limited to ${maxMcpBodyBytes} bytes.` },
-    { status: 413 },
+    { status: 413, headers: { connection: 'close' } },
   );
 }
 
@@ -72,7 +74,7 @@ async function limitedRequest(request: Request) {
   if (request.method !== 'POST') return request;
 
   const declaredLength = Number(request.headers.get('content-length') ?? 0);
-  if (declaredLength > maxMcpBodyBytes) return tooLargeResponse();
+  if (declaredLength > maxMcpBodyBytes) return tooLargeResponse(request);
   if (!request.body) return request;
 
   const reader = request.body.getReader();
@@ -82,7 +84,7 @@ async function limitedRequest(request: Request) {
     const { done, value } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > maxMcpBodyBytes) return tooLargeResponse();
+    if (total > maxMcpBodyBytes) return tooLargeResponse(request, reader);
     chunks.push(value);
   }
 
