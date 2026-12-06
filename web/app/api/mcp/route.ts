@@ -59,4 +59,51 @@ const handler = createMcpHandler(
   },
 );
 
-export { handler as GET, handler as POST };
+const maxMcpBodyBytes = 64 * 1024;
+
+function tooLargeResponse() {
+  return Response.json(
+    { error: `MCP request bodies are limited to ${maxMcpBodyBytes} bytes.` },
+    { status: 413 },
+  );
+}
+
+async function limitedRequest(request: Request) {
+  if (request.method !== 'POST') return request;
+
+  const declaredLength = Number(request.headers.get('content-length') ?? 0);
+  if (declaredLength > maxMcpBodyBytes) return tooLargeResponse();
+  if (!request.body) return request;
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxMcpBodyBytes) return tooLargeResponse();
+    chunks.push(value);
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body,
+  });
+}
+
+async function limitedHandler(request: Request) {
+  const limited = await limitedRequest(request);
+  if (limited instanceof Response) return limited;
+  return handler(limited);
+}
+
+export { limitedHandler as GET, limitedHandler as POST };

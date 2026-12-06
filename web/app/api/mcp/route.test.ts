@@ -37,4 +37,22 @@ describe('MCP route', () => {
     const call = await mcp('tools/call', { name: 'list_otter_facts', arguments: {} });
     expect(call.result.structuredContent.facts).toContain('A group of resting otters is called a raft.');
   });
+
+  it('rejects oversized MCP request bodies before parsing them', async () => {
+    const response = await POST(new Request('http://localhost/api/mcp', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'list_otter_facts', arguments: { padding: 'x'.repeat(70 * 1024) } },
+      }),
+    }));
+
+    expect(response.status).toBe(413);
+  });
 });
