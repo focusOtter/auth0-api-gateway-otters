@@ -1,5 +1,12 @@
 {
   "name": "otter-ops",
+  "backend": {
+    "auth": {
+      "appName": "Otter Ops",
+      "emailAndPassword": { "enabled": true, "minPasswordLength": 8 },
+      "trustedOrigins": ["http://localhost:3000"]
+    }
+  },
   "env": {
     "production": {},
     "preview": {}
