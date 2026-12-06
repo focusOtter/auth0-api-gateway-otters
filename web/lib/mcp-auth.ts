@@ -5,6 +5,7 @@ import { mcp } from '@better-auth/mcp';
 import { betterAuth } from 'better-auth';
 import { jwt } from 'better-auth/plugins';
 import { PostgresDialect } from 'kysely';
+import { randomBytes } from 'crypto';
 import { Pool } from 'pg';
 import type { Pool as PgPool, PoolClient } from 'pg';
 
@@ -36,7 +37,11 @@ const appUrl = (process.env.APP_BASE_URL ?? 'http://localhost:3000').replace(/\/
 export const mcpResource = `${appUrl}/api/mcp`;
 export const mcpAuthBasePath = '/api/mcp-auth';
 
-const secret = process.env.MCP_OAUTH_SECRET ?? process.env.BETTER_AUTH_SECRET ?? 'otter-ops-local-development-secret';
+const configuredSecret = process.env.MCP_OAUTH_SECRET ?? process.env.BETTER_AUTH_SECRET;
+if (!configuredSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('MCP_OAUTH_SECRET or BETTER_AUTH_SECRET is required in production.');
+}
+const secret = configuredSecret ?? randomBytes(32).toString('hex');
 
 export const auth = betterAuth({
   appName: 'Otter Ops MCP',
